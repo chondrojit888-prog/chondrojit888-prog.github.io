@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>দৈনিক খরচ – খরচের হিসাব</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B2D6E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#EEF0F7;--card:#FFFFFF;--ink:#1B1F3B;--mute:#626887;--line:#D9DCEA;--head:#2B2D6E;--headink:#FFFFFF;--acc:#FF7A59;--accink:#1B1F3B;--field:#F6F7FB;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10122A;--card:#191C3A;--ink:#E8EAF6;--mute:#A0A6C8;--line:#2D3160;--head:#1C1F52;--field:#222650;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10122A;--card:#191C3A;--ink:#E8EAF6;--mute:#A0A6C8;--line:#2D3160;--head:#1C1F52;--field:#222650;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri","Noto Sans Bengali","Kalpurush",system-ui,sans-serif;font-size:16px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--head);z-index:10}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--head);color:var(--headink);padding:12px 0 14px}
+.hl{display:flex;justify-content:space-between;align-items:baseline}
+.hl span{font-size:15px;opacity:.85}
+.big{font-size:44px;font-weight:700;line-height:1.15}
+.sub{font-size:14px;opacity:.85}
+main{padding-bottom:90px}
+section{margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+h2{margin:0 0 10px;font-size:17px;font-weight:600}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--field);color:var(--ink)}
+#amt{font-size:26px;font-weight:600}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:999px;padding:4px 13px;font:inherit;font-size:14px;cursor:pointer}
+.pick button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.add{width:100%;margin-top:14px;padding:12px;border:0;border-radius:6px;background:var(--acc);color:var(--accink);font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.err{color:#D6336C;font-size:14px;min-height:20px;margin:6px 0 0}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:15px}
+.row .nm{width:74px;flex:none}
+.bar{flex:1;height:10px;background:var(--field);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+.row .v{width:84px;flex:none;text-align:right;font-weight:600}
+.day{display:flex;justify-content:space-between;margin:16px 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tx{flex:1;min-width:0}
+.tx b{font-weight:600}
+.tx small{display:block;color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.amt{font-weight:700}
+.del{border:0;background:none;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;padding:4px 6px}
+.empty{padding:18px 0;text-align:center;color:var(--mute)}
+#undo{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);display:none;z-index:6}
+#undo.on{display:block}
+#undo div{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+#undo button{border:0;background:none;color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hl"><span>আজকের খরচ</span><span id="mon"></span></div>
+    <div class="big" id="today">৳০</div>
+    <div class="sub" id="monthTot"></div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h2>নতুন খরচ</h2>
+    <form id="f" novalidate>
+      <label for="amt">কত টাকা?</label>
+      <input id="amt" inputmode="decimal" autocomplete="off" placeholder="০">
+      <label>ক্যাটাগরি</label>
+      <div class="pick" id="pick" role="group" aria-label="ক্যাটাগরি"></div>
+      <label for="note">কী কিনলেন? (ঐচ্ছিক)</label>
+      <input id="note" autocomplete="off" maxlength="60" placeholder="যেমন: দুপুরের খাবার">
+      <label for="date">তারিখ</label>
+      <input id="date" type="date">
+      <p class="err" id="err" role="alert"></p>
+      <button class="add" type="submit">খরচ যোগ করুন</button>
+    </form>
+  </section>
+  <section class="card"><h2>এই মাসের ভাগ</h2><div id="split"></div></section>
+  <section class="card"><h2>এই মাসের তালিকা</h2><div id="list"></div></section>
+</main>
+<div id="undo"><div><span>খরচটি মুছে গেছে</span><button id="undoBtn" type="button">ফিরিয়ে আনুন</button></div></div>
+<script>
+const CATS=["খাবার","বাজার","যাতায়াত","বিল","বিনোদন","স্বাস্থ্য","অন্যান্য"];
+const HUE=[18,145,215,45,285,350,200];
+const col=c=>`hsl(${HUE[CATS.indexOf(c)]} 60% 52%)`;
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const nf=new Intl.NumberFormat("bn-BD",{maximumFractionDigits:2});
+const money=n=>"৳"+nf.format(n);
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const toEn=s=>s.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d));
+let items=[],cat=CATS[0],last=null,timer=null;
+try{items=JSON.parse(localStorage.getItem("exp")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("exp",JSON.stringify(items))}catch(e){}};
+function pick(){$("pick").innerHTML=CATS.map(c=>`<button type="button" aria-pressed="${c===cat}" data-c="${c}">${c}</button>`).join("")}
+function dayLabel(s,t){
+  if(s===t)return "আজ";
+  const y=new Date();y.setDate(y.getDate()-1);
+  if(s===ymd(y))return "গতকাল";
+  return new Date(s+"T00:00").toLocaleDateString("bn-BD",{weekday:"long",day:"numeric",month:"long"});
+}
+function render(){
+  const now=new Date(),t=ymd(now),mk=t.slice(0,7);
+  const mi=items.filter(x=>x.date.startsWith(mk));
+  const sum=a=>a.reduce((s,x)=>s+x.amt,0);
+  const mt=sum(mi);
+  $("today").textContent=money(sum(items.filter(x=>x.date===t)));
+  $("mon").textContent=now.toLocaleDateString("bn-BD",{month:"long",year:"numeric"});
+  $("monthTot").textContent="এই মাসে মোট "+money(mt);
+  const by=CATS.map(c=>({c,v:sum(mi.filter(x=>x.cat===c))})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  $("split").innerHTML=by.length?by.map(x=>`<div class="row"><span class="nm">${x.c}</span><span class="bar"><i style="width:${x.v/mt*100}%;background:${col(x.c)}"></i></span><span class="v">${money(x.v)}</span></div>`).join(""):'<div class="empty">খরচ যোগ করলে এখানে ভাগ দেখাবে।</div>';
+  const sorted=[...mi].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  let h="",cur="";
+  for(const x of sorted){
+    if(x.date!==cur){
+      cur=x.date;
+      h+=(h?"</ul>":"")+`<div class="day"><span>${dayLabel(cur,t)}</span><span>${money(sum(mi.filter(y=>y.date===cur)))}</span></div><ul>`;
+    }
+    h+=`<li><span class="dot" style="background:${col(x.cat)}"></span><div class="tx"><b>${x.cat}</b>${x.note?`<small>${esc(x.note)}</small>`:""}</div><span class="amt">${money(x.amt)}</span><button class="del" data-id="${x.id}" aria-label="মুছুন">মুছুন</button></li>`;
+  }
+  $("list").innerHTML=h?h+"</ul>":'<div class="empty">এই মাসে এখনো কোনো খরচ নেই। উপরের ফর্মে প্রথম খরচটি লিখুন।</div>';
+}
+$("pick").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){cat=b.dataset.c;pick()}});
+$("f").addEventListener("submit",e=>{
+  e.preventDefault();
+  const amt=parseFloat(toEn($("amt").value).replace(/,/g,""));
+  if(!(amt>0)){$("err").textContent="সঠিক টাকার অঙ্ক লিখুন, যেমন ১৫০।";$("amt").focus();return}
+  $("err").textContent="";
+  items.push({id:Date.now(),amt,cat,note:$("note").value.trim(),date:$("date").value||ymd(new Date())});
+  save();$("amt").value="";$("note").value="";$("amt").focus();render();
+});
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("[data-id]");if(!b)return;
+  const i=items.findIndex(x=>x.id===+b.dataset.id);if(i<0)return;
+  last=items.splice(i,1)[0];save();render();
+  $("undo").classList.add("on");clearTimeout(timer);timer=setTimeout(()=>$("undo").classList.remove("on"),6000);
+});
+$("undoBtn").addEventListener("click",()=>{if(last){items.push(last);last=null;save();render()}$("undo").classList.remove("on")});
+$("date").value=ymd(new Date());
+pick();render();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
